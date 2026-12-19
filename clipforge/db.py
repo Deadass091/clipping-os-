@@ -116,6 +116,9 @@ def connect():
 def init():
     with connect() as c:
         c.executescript(SCHEMA)
+        cols = {r[1] for r in c.execute("PRAGMA table_info(sources)")}
+        if "campaign" not in cols:
+            c.execute("ALTER TABLE sources ADD COLUMN campaign TEXT")
 
 
 def log(action: str, detail=None, actor: str = "clipforge"):

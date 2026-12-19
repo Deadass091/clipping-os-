@@ -101,6 +101,26 @@ def _enforce(copy, creator):
     return copy
 
 
+def _apply_campaign(copy, camp):
+    """Campaign rules: disclosure goes first, required hashtags are always present."""
+    req = [t if t.startswith("#") else f"#{t}" for t in camp.get("hashtags", [])]
+    disc = camp.get("disclosure", "")
+    for p, d in copy.items():
+        d["hashtags"] = req + [t for t in d["hashtags"] if t.lower() not in {r.lower() for r in req}]
+        d["hashtags"] = d["hashtags"][:max(len(req), 6)]
+        if disc:
+            key = "description" if p == "youtube" else "caption"
+            if not d[key].startswith(disc):
+                d[key] = f"{disc} {d[key]}".strip()
+            if p == "youtube" and d["title"] and not d["title"].startswith(disc):
+                d["title"] = f"{disc} {d['title']}"
+        if camp.get("link"):
+            key = "description" if p == "youtube" else "caption"
+            if camp["link"] not in d[key]:
+                d[key] += f"\n{camp['link']}"
+    return copy
+
+
 def build(clip_id: int, use_llm=True) -> str:
     with db.connect() as c:
         clip = c.execute("SELECT * FROM clips WHERE id=?", (clip_id,)).fetchone()
@@ -110,6 +130,9 @@ def build(clip_id: int, use_llm=True) -> str:
         raise RuntimeError(f"Clip {clip_id} must be rendered first (status: {clip['status']}).")
     creator = {"name": src["creator"], "url": src["url"]}
     copy = (use_llm and llm_copy(clip, creator, src["niche"])) or template_copy(clip, creator, src["niche"])
+    camp = config.campaign(src["campaign"]) if "campaign" in src.keys() else None
+    if camp:
+        copy = _apply_campaign(copy, camp)
     copy = _enforce(copy, creator)
     pkg_dir = OUT / f"clip_{clip_id}" / "package"
     pkg_dir.mkdir(parents=True, exist_ok=True)
@@ -117,7 +140,9 @@ def build(clip_id: int, use_llm=True) -> str:
                 "channel_rules": config.channel().get("rules", []), "clip_id": clip_id, "video": "video.mp4", "cover": "cover.jpg",
                 "creator": creator, "rights": {"type": src["rights_type"], "licence_ref": src["licence_ref"],
                                                "attribution": src["attribution"]},
-                "transcript": clip["transcript"], "platforms": {}}
+                "transcript": clip["transcript"], "platforms": {},
+                "campaign": ({k: camp.get(k) for k in ("slug", "name", "rules", "submit_within_minutes", "url")}
+                             if camp else None)}
     shutil.copy2(clip["output_path"], pkg_dir / "video.mp4")
     shutil.copy2(clip["cover_path"], pkg_dir / "cover.jpg")
     platforms = config.channel().get("platforms", PLATFORMS)
@@ -138,6 +163,10 @@ def build(clip_id: int, use_llm=True) -> str:
     (pkg_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     lines = [f"# Upload package — clip {clip_id}", f"Creator: {creator['name']}  |  Source: {creator['url']}",
              f"Rights: {src['rights_type']} — {src['licence_ref']}", ""]
+    if camp:
+        lines += [f"**Campaign:** {camp.get('name', camp['slug'])} — submit the post link within "
+                  f"{camp.get('submit_within_minutes', 30)} min of posting. One clip = one campaign.",
+                  *[f"- {r}" for r in camp.get("rules", [])], ""]
     for p, d in manifest["platforms"].items():
         lines.append(f"## {p}")
         if "blocked" in d:

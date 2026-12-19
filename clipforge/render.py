@@ -114,7 +114,7 @@ def render(clip_id: int, template: str | None = None, layout: str | None = None)
     with db.connect() as c:
         clip = c.execute("SELECT * FROM clips WHERE id=?", (clip_id,)).fetchone()
         asset = c.execute("SELECT * FROM assets WHERE id=?", (clip["asset_id"],)).fetchone()
-        cr = c.execute("""SELECT cr.name, s.attribution, s.title, s.url, s.created_at FROM sources s
+        cr = c.execute("""SELECT cr.name, s.attribution, s.title, s.url, s.created_at, s.campaign FROM sources s
                           JOIN creators cr ON cr.id=s.creator_id WHERE s.id=?""", (asset["source_id"],)).fetchone()
     rights.check(asset["source_id"])
     tpl = load_template(template)
@@ -161,7 +161,17 @@ def render(clip_id: int, template: str | None = None, layout: str | None = None)
         g.append(f"[as{i}]atrim=start={s:.3f}:end={e:.3f},asetpts=PTS-STARTPTS,"
                  f"afade=t=in:d=0.02,afade=t=out:st={max(e - s - 0.03, 0):.3f}:d=0.03[a{i}];")
     g.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac];")
-    g.append(f"[vc]ass={ff_path(ass_path, ROOT)}:fontsdir={ff_path(FONTS, ROOT)}[vout];")
+    camp = config.campaign(cr["campaign"])
+    logo = camp.get("logo") if camp else None
+    if logo:
+        lw = int(camp.get("logo_width", 220)); mx = int(camp.get("logo_margin_x", 40))
+        my = int(camp.get("logo_margin_y", 360))
+        pos = {"br": f"W-w-{mx}:H-h-{my}", "bl": f"{mx}:H-h-{my}",
+               "tr": f"W-w-{mx}:{my}", "tl": f"{mx}:{my}"}[camp.get("logo_position", "br")]
+        g.append(f"[vc]ass={ff_path(ass_path, ROOT)}:fontsdir={ff_path(FONTS, ROOT)}[vt];")
+        g.append(f"[1:v]scale={lw}:-1,format=rgba[lg];[vt][lg]overlay={pos}:format=auto:eof_action=repeat[vout];")
+    else:
+        g.append(f"[vc]ass={ff_path(ass_path, ROOT)}:fontsdir={ff_path(FONTS, ROOT)}[vout];")
     g.append("[ac]highpass=f=80,afftdn=nf=-28,acompressor=threshold=-20dB:ratio=3:attack=5:release=120,"
              "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[aout]")
     graph = outdir / "graph.txt"
@@ -170,6 +180,7 @@ def render(clip_id: int, template: str | None = None, layout: str | None = None)
     out = outdir / f"clip_{clip_id}_{template}.mp4"
     run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
          "-ss", f"{start:.3f}", "-t", f"{end - start + 0.4:.3f}", "-i", asset["path"],
+         *(["-i", logo] if logo else []),
          *filter_script_args(graph), "-map", "[vout]", "-map", "[aout]",
          "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
          "-profile:v", "high", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], cwd=ROOT)
@@ -199,5 +210,6 @@ def render(clip_id: int, template: str | None = None, layout: str | None = None)
         c.execute("UPDATE clips SET status='rendered', template=?, output_path=?, cover_path=? WHERE id=?",
                   (template, str(out), str(cover), clip_id))
     db.log("clip.render", {"clip": clip_id, "template": template, "layout": layout_used,
+                           "campaign": cr["campaign"],
                            "pauses_removed_s": round((end - start) - out_dur, 2)})
     return str(out)

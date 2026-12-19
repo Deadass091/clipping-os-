@@ -28,13 +28,26 @@ def cmd_creator(a):
     print(rights.add_creator(a.name, a.url, a.contact, a.niche, a.notes))
 
 
+def _set_campaign(source_id, slug):
+    from . import config
+    config.campaign(slug)  # fails loudly if the brief file is missing
+    with db.connect() as c:
+        c.execute("UPDATE sources SET campaign=? WHERE id=?", (slug, source_id))
+    db.log("source.campaign", {"id": source_id, "campaign": slug})
+
+
 def cmd_source(a):
     if a.action == "add":
         print(rights.add_source(a.creator, a.title, a.url))
     elif a.action == "approve":
         rights.approve_source(a.id, a.rights_type, a.licence_ref, a.evidence, not a.non_commercial,
                               a.platforms, a.attribution, a.by, a.expires)
+        if a.campaign:
+            _set_campaign(a.id, a.campaign)
         print(f"source {a.id} approved")
+    elif a.action == "campaign":
+        _set_campaign(a.id, a.campaign)
+        print(f"source {a.id} -> campaign {a.campaign}")
     elif a.action in ("reject", "revoke"):
         rights.set_status(a.id, "rejected" if a.action == "reject" else "revoked")
         print(f"source {a.id} {a.action}ed")
@@ -129,7 +142,8 @@ def main(argv=None):
     s.add_argument("--niche", choices=list(package.NICHE_TAGS)); s.add_argument("--notes")
 
     s = sp.add_parser("source"); s.set_defaults(f=cmd_source)
-    s.add_argument("action", choices=["add", "approve", "reject", "revoke", "list"])
+    s.add_argument("action", choices=["add", "approve", "reject", "revoke", "list", "campaign"])
+    s.add_argument("--campaign", help="slug of HOME/campaigns/<slug>.json brief (logo, hashtags, disclosure)")
     s.add_argument("--id", type=int); s.add_argument("--creator", type=int)
     s.add_argument("--title"); s.add_argument("--url")
     s.add_argument("--rights-type", choices=["own", "written_permission", "licence", "cc_by",

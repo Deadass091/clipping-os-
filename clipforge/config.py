@@ -46,6 +46,24 @@ if channel().get("handle") and "BRAND_HANDLE" not in os.environ:
     BRAND_HANDLE = channel()["handle"]
 
 
+CAMPAIGNS = HOME / "campaigns"
+
+
+def campaign(slug: str | None) -> dict | None:
+    """Clipping-campaign brief saved as HOME/campaigns/<slug>.json (logo, hashtags, disclosure, rules)."""
+    if not slug:
+        return None
+    p = CAMPAIGNS / f"{slug}.json"
+    if not p.exists():
+        raise FileNotFoundError(f"campaign brief not found: {p}")
+    d = json.loads(p.read_text(encoding="utf-8"))
+    if d.get("logo"):
+        lp = Path(d["logo"])
+        d["logo"] = str(lp if lp.is_absolute() else (CAMPAIGNS / lp).resolve())
+    d["slug"] = slug
+    return d
+
+
 def has_secret(name: str) -> bool:
     """Report whether a secret is set without ever returning its value."""
     return bool(os.environ.get(name, "").strip())
