@@ -61,5 +61,6 @@ data folder and database (`D:\clipnet-data\<id>\` on Windows, `./clipnet-data/<i
     python -m network.clipnet status                  # all channels at a glance
     python -m network.clipnet run heated source list  # any clipforge command for one channel
     python -m network.clipnet smoke                   # end-to-end test for all four (SMOKE_MODEL=large-v3 on GPU)
+    python -m network.dashboard                       # dashboard at http://localhost:8787 (or double-click start-dashboard.bat)
 
 ![channel styles](docs/channel-styles.png)
