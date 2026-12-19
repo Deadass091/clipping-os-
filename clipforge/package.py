@@ -124,7 +124,7 @@ def build(clip_id: int, use_llm=True) -> str:
                          ON CONFLICT(clip_id, platform) DO UPDATE SET title=excluded.title, caption=excluded.caption,
                          description=excluded.description, hashtags=excluded.hashtags, cta=excluded.cta""",
                       (clip_id, p, d["title"], d["caption"], d["description"], " ".join(d["hashtags"]), d["cta"]))
-    (pkg_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
+    (pkg_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     lines = [f"# Upload package — clip {clip_id}", f"Creator: {creator['name']}  |  Source: {creator['url']}",
              f"Rights: {src['rights_type']} — {src['licence_ref']}", ""]
     for p, d in manifest["platforms"].items():
@@ -136,6 +136,6 @@ def build(clip_id: int, use_llm=True) -> str:
             if d.get(k):
                 lines.append(f"**{k}:** {d[k]}")
         lines.append(f"**hashtags:** {' '.join(d['hashtags'])}\n")
-    (pkg_dir / "UPLOAD.md").write_text("\n".join(lines))
+    (pkg_dir / "UPLOAD.md").write_text("\n".join(lines), encoding="utf-8")
     db.log("package.build", {"clip": clip_id})
     return str(pkg_dir)

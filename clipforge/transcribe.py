@@ -25,6 +25,13 @@ def _windows_cuda_dlls():
                     os.environ["PATH"] = b + os.pathsep + os.environ.get("PATH", "")
 
 
+def _resolve_model(name):
+    """Use a pre-downloaded copy in ./models/faster-whisper-<name> when present (avoids slow hub downloads)."""
+    from .config import ROOT
+    local = ROOT / "models" / f"faster-whisper-{name}"
+    return str(local) if local.is_dir() else name
+
+
 def _device():
     _windows_cuda_dlls()
     if WHISPER_DEVICE != "auto":
@@ -49,7 +56,7 @@ def transcribe(asset_id: int, model_name: str | None = None) -> str:
     with db.connect() as c:
         a = c.execute("SELECT * FROM assets WHERE id=?", (asset_id,)).fetchone()
     device = _device()
-    model = WhisperModel(model_name or WHISPER_MODEL, device=device,
+    model = WhisperModel(_resolve_model(model_name or WHISPER_MODEL), device=device,
                          compute_type="float16" if device == "cuda" else "int8")
     segments, info = model.transcribe(load_audio(a["path"]), word_timestamps=True, vad_filter=True,
                                       beam_size=5)
@@ -61,7 +68,7 @@ def transcribe(asset_id: int, model_name: str | None = None) -> str:
                        "prob": round(w.probability, 3)} for w in (s.words or [])],
         })
     path = WORK / f"asset_{asset_id}_transcript.json"
-    path.write_text(json.dumps(out, indent=1))
+    path.write_text(json.dumps(out, indent=1), encoding="utf-8")
     with db.connect() as c:
         c.execute("UPDATE assets SET transcript_path=? WHERE id=?", (str(path), asset_id))
     db.log("asset.transcribe", {"asset": asset_id, "device": device, "segments": len(out["segments"])})
@@ -73,5 +80,5 @@ def load_words(asset_id: int) -> list[dict]:
         a = c.execute("SELECT transcript_path FROM assets WHERE id=?", (asset_id,)).fetchone()
     if not a or not a["transcript_path"]:
         raise RuntimeError(f"Asset {asset_id} has no transcript yet.")
-    data = json.loads(open(a["transcript_path"]).read())
+    data = json.loads(open(a["transcript_path"], encoding="utf-8").read())
     return [w for s in data["segments"] for w in s["words"] if w["word"]]

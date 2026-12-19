@@ -11,7 +11,7 @@ W, H = 1080, 1920
 
 
 def load_template(name: str) -> dict:
-    return json.loads((TEMPLATES / f"{name}.json").read_text())
+    return json.loads((TEMPLATES / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def _ts(t: float) -> str:
@@ -73,8 +73,11 @@ def build_ass(words: list[dict], duration: float, tpl: dict, headline: str | Non
     lines = [header(tpl)]
     hi = tpl["highlight"]
     sc = tpl.get("active_scale", 100)
-    for ch in chunk(words, tpl):
+    chunks = chunk(words, tpl)
+    for ci, ch in enumerate(chunks):
         end_chunk = ch[-1]["end"] + 0.12
+        if ci + 1 < len(chunks):   # never overlap the next line (two stacked lines read out of order)
+            end_chunk = min(end_chunk, chunks[ci + 1][0]["start"])
         for j, w in enumerate(ch):
             st = ch[0]["start"] if j == 0 else w["start"]
             en = ch[j + 1]["start"] if j + 1 < len(ch) else end_chunk

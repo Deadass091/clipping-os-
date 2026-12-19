@@ -125,7 +125,7 @@ def render(clip_id: int, template: str = "bold_pop", layout: str | None = None) 
     outdir = OUT / f"clip_{clip_id}"
     outdir.mkdir(parents=True, exist_ok=True)
     ass_path = outdir / f"{template}.ass"
-    ass_path.write_text(build_ass(words, out_dur, tpl, clip["headline"], f"via {cr['name']}"))
+    ass_path.write_text(build_ass(words, out_dur, tpl, clip["headline"], f"via {cr['name']}"), encoding="utf-8")
 
     layout = layout or tpl.get("layout", "auto")
     plan = None
@@ -159,7 +159,7 @@ def render(clip_id: int, template: str = "bold_pop", layout: str | None = None) 
     g.append("[ac]highpass=f=80,afftdn=nf=-28,acompressor=threshold=-20dB:ratio=3:attack=5:release=120,"
              "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[aout]")
     graph = outdir / "graph.txt"
-    graph.write_text("\n".join(g))
+    graph.write_text("\n".join(g), encoding="utf-8")
 
     out = outdir / f"clip_{clip_id}_{template}.mp4"
     run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
@@ -183,7 +183,7 @@ def render(clip_id: int, template: str = "bold_pop", layout: str | None = None) 
     title = clip["headline"] or clip["hook"]
     if len(title) > 60:
         title = title[:60].rsplit(" ", 1)[0] + "..."
-    cov_ass.write_text(cover_ass(title, f"via {cr['name']}"))
+    cov_ass.write_text(cover_ass(title, f"via {cr['name']}"), encoding="utf-8")
     run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{start + ct:.2f}",
          "-i", asset["path"], "-frames:v", "1", "-filter_complex",
          f"[0:v]{cvf},ass={ff_path(cov_ass, ROOT)}:fontsdir={ff_path(FONTS, ROOT)}",
