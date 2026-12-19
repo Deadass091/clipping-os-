@@ -45,3 +45,21 @@ vertical 9:16 edit with animated captions → per-platform upload package → hu
 - Secrets live in `.env` (chmod 600). `status` reports only whether a key is set, never its value.
 
 See `docs/ARCHITECTURE.md` for the full design.
+
+## Four-channel network (clipnet)
+Four brands share the engine; each has its own config (`channels/<id>/channel.json` + `captions.json`),
+data folder and database (`D:\clipnet-data\<id>\` on Windows, `./clipnet-data/<id>/` elsewhere; override with `CLIPNET_DATA`).
+
+| id | Brand (placeholder) | Focus | Monetised |
+|---|---|---|---|
+| gta6 | Open World Daily | GTA 6 gameplay, secrets, news | No (Rockstar policy) |
+| heated | Heated Takes | Controversial streamer debates | Yes |
+| viral | Clip Chaos | Funny stream moments | Yes |
+| drama | The Context Desk | Internet drama with context cards | Yes |
+
+    python -m network.clipnet init                    # create every channel's folders + database
+    python -m network.clipnet status                  # all channels at a glance
+    python -m network.clipnet run heated source list  # any clipforge command for one channel
+    python -m network.clipnet smoke                   # end-to-end test for all four (SMOKE_MODEL=large-v3 on GPU)
+
+![channel styles](docs/channel-styles.png)

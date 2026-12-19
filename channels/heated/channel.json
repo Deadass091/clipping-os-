@@ -1,0 +1,49 @@
+{
+  "id": "heated",
+  "name": "Heated Takes",
+  "handle": "@heatedtakes",
+  "niche": "streamers",
+  "topic": "Heated arguments, debates and reactions from controversial streamers",
+  "monetised": true,
+  "platforms": [
+    "tiktok",
+    "youtube",
+    "instagram"
+  ],
+  "bands": [
+    "medium",
+    "short"
+  ],
+  "caption_style": "heated",
+  "hashtags": [
+    "streamer",
+    "debate",
+    "reaction",
+    "livestream",
+    "viral"
+  ],
+  "hook_words": [
+    "wrong",
+    "lying",
+    "disagree",
+    "argument",
+    "respect",
+    "fight",
+    "banned",
+    "cancelled",
+    "exposed",
+    "serious"
+  ],
+  "voice": "Punchy but fair; the title names the topic, never insults a person.",
+  "cta": {
+    "youtube": "Subscribe for the full context",
+    "tiktok": "Whose side are you on?",
+    "instagram": "Share with someone who needs to see this"
+  },
+  "rules": [
+    "Keep the full exchange that gives the clip its meaning",
+    "Never misattribute who said what",
+    "No harassment-bait or slur-quoting titles"
+  ],
+  "context_card": false
+}

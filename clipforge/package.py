@@ -6,7 +6,8 @@ import shutil
 from collections import Counter
 
 from . import db, rights
-from .config import BRAND_HANDLE, LLM_MODEL, OUT
+from . import config
+from .config import LLM_MODEL, OUT
 
 PLATFORMS = ("youtube", "tiktok", "instagram", "snapchat")
 LIMITS = {"youtube": {"title": 100, "description": 5000},
@@ -30,11 +31,14 @@ def _keywords(text, n=4):
 
 
 def template_copy(clip, creator, niche):
+    BRAND_HANDLE = config.BRAND_HANDLE
+    ch = config.channel()
     base = (clip["headline"] or clip["hook"]).strip().rstrip(".")
     kws = _keywords(clip["transcript"])
-    tags = NICHE_TAGS.get(niche or "podcast", NICHE_TAGS["podcast"]) + kws[:2]
+    tags = ch.get("hashtags") or NICHE_TAGS.get(niche or "podcast", NICHE_TAGS["podcast"])
+    tags = list(dict.fromkeys(tags + kws[:2]))
     credit = f"Credit: {creator['name']}"
-    return {
+    copy = {
         "youtube": {"title": (base[:90] + " #Shorts"), "caption": "",
                     "description": f"{base}.\n\n{credit}" + (f" — full episode: {creator['url']}" if creator['url'] else "") + "\n"
                                    f"Clipped with permission by {BRAND_HANDLE}.",
@@ -46,6 +50,10 @@ def template_copy(clip, creator, niche):
         "snapchat": {"title": "", "caption": f"{base[:120]} | {creator['name']}", "description": "",
                      "hashtags": [f"#{t}" for t in tags[:2]], "cta": ""},
     }
+    for p, cta in ch.get("cta", {}).items():
+        if p in copy:
+            copy[p]["cta"] = cta
+    return copy
 
 
 def llm_copy(clip, creator, niche):
@@ -62,7 +70,8 @@ def llm_copy(clip, creator, niche):
         model=LLM_MODEL, max_tokens=16000,
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-        system=("You write short-form video packaging. Tailor each platform: YouTube Shorts title "
+        system=(f"Channel: {config.channel().get('name', '')}. Voice: {config.channel().get('voice', '')} "
+                "You write short-form video packaging. Tailor each platform: YouTube Shorts title "
                 "<=90 chars with searchable keywords; TikTok caption conversational with 3-5 tags; "
                 "Instagram caption with a line break, a save/share CTA and 5-8 tags; Snapchat caption "
                 "<=120 chars, 1-2 tags. Never put words in the speaker's mouth: only quote text that "
@@ -70,7 +79,7 @@ def llm_copy(clip, creator, niche):
                 "the creator by name."),
         messages=[{"role": "user", "content": json.dumps({
             "creator": creator["name"], "source_url": creator["url"], "niche": niche,
-            "brand": BRAND_HANDLE, "headline": clip["headline"], "transcript": clip["transcript"]})}])
+            "brand": config.BRAND_HANDLE, "headline": clip["headline"], "transcript": clip["transcript"]})}])
     if resp.stop_reason == "refusal":
         return None
     return json.loads(next(b.text for b in resp.content if b.type == "text"))
@@ -104,14 +113,16 @@ def build(clip_id: int, use_llm=True) -> str:
     copy = _enforce(copy, creator)
     pkg_dir = OUT / f"clip_{clip_id}" / "package"
     pkg_dir.mkdir(parents=True, exist_ok=True)
-    manifest = {"clip_id": clip_id, "video": "video.mp4", "cover": "cover.jpg",
+    manifest = {"channel": config.CHANNEL_ID or None, "monetised": config.channel().get("monetised", True),
+                "channel_rules": config.channel().get("rules", []), "clip_id": clip_id, "video": "video.mp4", "cover": "cover.jpg",
                 "creator": creator, "rights": {"type": src["rights_type"], "licence_ref": src["licence_ref"],
                                                "attribution": src["attribution"]},
                 "transcript": clip["transcript"], "platforms": {}}
     shutil.copy2(clip["output_path"], pkg_dir / "video.mp4")
     shutil.copy2(clip["cover_path"], pkg_dir / "cover.jpg")
+    platforms = config.channel().get("platforms", PLATFORMS)
     with db.connect() as c:
-        for p in PLATFORMS:
+        for p in platforms:
             try:
                 rights.check(src["id"], platform=p)
             except rights.RightsError as e:

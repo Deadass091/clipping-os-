@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 data_smoke/
 models/
+clipnet-data/
+data_smoke_network/

@@ -1,0 +1,46 @@
+{
+  "id": "viral",
+  "name": "Clip Chaos",
+  "handle": "@clipchaos",
+  "niche": "streamers",
+  "topic": "Funny, unexpected and shareable livestream moments",
+  "monetised": true,
+  "platforms": [
+    "tiktok",
+    "youtube",
+    "instagram"
+  ],
+  "bands": [
+    "short"
+  ],
+  "caption_style": "viral",
+  "hashtags": [
+    "streamer",
+    "funny",
+    "twitch",
+    "kick",
+    "clips"
+  ],
+  "hook_words": [
+    "laugh",
+    "crazy",
+    "scared",
+    "jumped",
+    "screamed",
+    "chat",
+    "donation",
+    "fail",
+    "unexpected",
+    "prank"
+  ],
+  "voice": "Playful and fast; reaction first, then the cause.",
+  "cta": {
+    "youtube": "Subscribe for daily stream chaos",
+    "tiktok": "Tag a friend who'd lose it",
+    "instagram": "Send this to the group chat"
+  },
+  "rules": [
+    "Hook and captions on every clip so each upload is original work"
+  ],
+  "context_card": false
+}

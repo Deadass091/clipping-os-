@@ -1,0 +1,50 @@
+{
+  "id": "gta6",
+  "name": "Open World Daily",
+  "handle": "@openworlddaily",
+  "niche": "gaming",
+  "topic": "GTA 6 gameplay, secrets, missions and news",
+  "monetised": false,
+  "monetisation_note": "Rockstar policy: gameplay footage is non-commercial. Keep platform monetisation off unless Take-Two grants a licence.",
+  "platforms": [
+    "tiktok",
+    "youtube",
+    "instagram"
+  ],
+  "bands": [
+    "short"
+  ],
+  "caption_style": "gta",
+  "hashtags": [
+    "gta6",
+    "gtavi",
+    "gta",
+    "gaming",
+    "leonida"
+  ],
+  "hook_words": [
+    "secret",
+    "easter",
+    "hidden",
+    "missed",
+    "glitch",
+    "police",
+    "wanted",
+    "heist",
+    "insane",
+    "rare"
+  ],
+  "voice": "Excited gamer discovering things; searchable mission and location names in titles.",
+  "cta": {
+    "youtube": "Subscribe for daily GTA 6 finds",
+    "tiktok": "Follow for more GTA 6 secrets",
+    "instagram": "Save this for your next session"
+  },
+  "rules": [
+    "No leaked or pre-release footage",
+    "No isolated cutscenes or story spoilers",
+    "No in-game TV/radio shows posted alone",
+    "Flag clips where licensed in-game music is prominent"
+  ],
+  "context_card": false
+}

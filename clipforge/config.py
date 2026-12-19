@@ -1,4 +1,6 @@
+import json
 import os
+from functools import lru_cache
 from pathlib import Path
 
 try:
@@ -23,6 +25,25 @@ BRAND_HANDLE = os.environ.get("BRAND_HANDLE", "@yourbrand")
 
 for d in (HOME, MEDIA, WORK, OUT, EVIDENCE):
     d.mkdir(parents=True, exist_ok=True)
+
+
+CHANNEL_ID = os.environ.get("CLIPFORGE_CHANNEL", "").strip()
+CHANNELS_DIR = ROOT / "channels"
+
+
+@lru_cache(maxsize=1)
+def channel() -> dict:
+    """The active channel's config (channels/<id>/channel.json), or {} when running without a channel."""
+    if not CHANNEL_ID:
+        return {}
+    p = CHANNELS_DIR / CHANNEL_ID / "channel.json"
+    if not p.exists():
+        raise SystemExit(f"Unknown channel '{CHANNEL_ID}' (no {p})")
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+if channel().get("handle") and "BRAND_HANDLE" not in os.environ:
+    BRAND_HANDLE = channel()["handle"]
 
 
 def has_secret(name: str) -> bool:

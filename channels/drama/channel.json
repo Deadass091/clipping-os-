@@ -1,0 +1,50 @@
+{
+  "id": "drama",
+  "name": "The Context Desk",
+  "handle": "@thecontextdesk",
+  "niche": "commentary",
+  "topic": "Internet personalities, public controversies and debates, with accurate context",
+  "monetised": true,
+  "platforms": [
+    "tiktok",
+    "youtube",
+    "instagram"
+  ],
+  "bands": [
+    "long",
+    "medium"
+  ],
+  "caption_style": "drama",
+  "hashtags": [
+    "internetdrama",
+    "explained",
+    "context",
+    "news",
+    "creator"
+  ],
+  "hook_words": [
+    "statement",
+    "responded",
+    "apology",
+    "accused",
+    "claims",
+    "denied",
+    "receipts",
+    "timeline",
+    "truth",
+    "explained"
+  ],
+  "voice": "Calm, factual explainer; state what is confirmed and what is claimed; never sensational.",
+  "cta": {
+    "youtube": "Subscribe for the full context",
+    "tiktok": "Follow for part 2",
+    "instagram": "Save for the full timeline"
+  },
+  "rules": [
+    "Context card with date and source on every clip",
+    "Separate confirmed facts from claims",
+    "Name sources in the description",
+    "No edit that changes meaning"
+  ],
+  "context_card": true
+}

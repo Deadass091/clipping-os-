@@ -61,7 +61,7 @@ def cmd_clip(a):
 
 
 def cmd_edit(a):
-    for t in a.template.split(","):
+    for t in (a.template.split(",") if a.template else [None]):
         print(render.render(a.clip, t, a.layout))
 
 
@@ -150,7 +150,7 @@ def main(argv=None):
     s.add_argument("--top", type=int, default=3); s.add_argument("--no-ai", action="store_true")
 
     s = sp.add_parser("edit"); s.set_defaults(f=cmd_edit)
-    s.add_argument("clip", type=int); s.add_argument("--template", default="bold_pop")
+    s.add_argument("clip", type=int); s.add_argument("--template", default=None, help="bold_pop, clean_minimal, boxed_highlight or channel (default: channel style when a channel is active)")
     s.add_argument("--layout", choices=["auto", "track", "blur_pad"])
 
     s = sp.add_parser("package"); s.set_defaults(f=cmd_package)

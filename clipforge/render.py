@@ -4,6 +4,7 @@ from pathlib import Path
 
 from . import db, rights
 from .captions import build_ass, cover_ass, load_template
+from . import config
 from .config import OUT, ROOT
 from .media import ff_path, filter_script_args, run
 
@@ -108,12 +109,13 @@ def x_expr(keys):
 
 
 # ---------- main ----------
-def render(clip_id: int, template: str = "bold_pop", layout: str | None = None) -> str:
+def render(clip_id: int, template: str | None = None, layout: str | None = None) -> str:
+    template = template or ("channel" if config.CHANNEL_ID else "bold_pop")
     with db.connect() as c:
         clip = c.execute("SELECT * FROM clips WHERE id=?", (clip_id,)).fetchone()
         asset = c.execute("SELECT * FROM assets WHERE id=?", (clip["asset_id"],)).fetchone()
-        cr = c.execute("""SELECT cr.name, s.attribution FROM sources s JOIN creators cr ON cr.id=s.creator_id
-                          WHERE s.id=?""", (asset["source_id"],)).fetchone()
+        cr = c.execute("""SELECT cr.name, s.attribution, s.title, s.url, s.created_at FROM sources s
+                          JOIN creators cr ON cr.id=s.creator_id WHERE s.id=?""", (asset["source_id"],)).fetchone()
     rights.check(asset["source_id"])
     tpl = load_template(template)
     start, end = clip["start"], clip["end"]
@@ -125,7 +127,11 @@ def render(clip_id: int, template: str = "bold_pop", layout: str | None = None) 
     outdir = OUT / f"clip_{clip_id}"
     outdir.mkdir(parents=True, exist_ok=True)
     ass_path = outdir / f"{template}.ass"
-    ass_path.write_text(build_ass(words, out_dur, tpl, clip["headline"], f"via {cr['name']}"), encoding="utf-8")
+    context = None
+    if config.channel().get("context_card"):
+        context = f"CONTEXT: {cr['title'] or 'Source'} | {cr['name']} | {(cr['created_at'] or '')[:10]}"
+    ass_path.write_text(build_ass(words, out_dur, tpl, clip["headline"], f"via {cr['name']}", context),
+                        encoding="utf-8")
 
     layout = layout or tpl.get("layout", "auto")
     plan = None

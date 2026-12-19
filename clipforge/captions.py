@@ -5,12 +5,21 @@ Caption text is the transcript verbatim. Styling (case, dropping commas) never c
 import json
 import re
 
-from .config import BRAND_HANDLE, TEMPLATES
+from . import config
+from .config import TEMPLATES
 
 W, H = 1080, 1920
 
 
 def load_template(name: str) -> dict:
+    """name: a base template (bold_pop, clean_minimal, boxed_highlight) or "channel" for the
+    active channel's caption style (channels/<id>/captions.json = a base plus overrides)."""
+    if name == "channel":
+        over = json.loads((config.CHANNELS_DIR / config.CHANNEL_ID / "captions.json").read_text(encoding="utf-8"))
+        tpl = load_template(over.get("base", "bold_pop"))
+        tpl.update({k: v for k, v in over.items() if k != "base"})
+        tpl["name"] = f"{config.CHANNEL_ID}_style"
+        return tpl
     return json.loads((TEMPLATES / f"{name}.json").read_text(encoding="utf-8"))
 
 
@@ -61,6 +70,7 @@ Style: Cap,{tpl['font']},{tpl['size']},{tpl['primary']},&H000000FF,{tpl['outline
 Style: Banner,Inter ExtraBold,62,&H00111111,&H000000FF,&H00FFFFFF,&H00FFFFFF,0,0,0,0,100,100,0,0,3,18,0,8,90,90,230,1
 Style: Credit,Inter SemiBold,34,&H40FFFFFF,&H000000FF,&H80000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,8,60,60,120,1
 Style: Mark,Inter Bold,36,&H70FFFFFF,&H000000FF,&H90000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,60,60,150,1
+Style: Context,Inter SemiBold,40,&H00FFFFFF,&H000000FF,&H00502814,&H00502814,0,0,0,0,100,100,0,0,3,16,0,8,80,80,320,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -68,7 +78,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def build_ass(words: list[dict], duration: float, tpl: dict, headline: str | None,
-              credit: str | None) -> str:
+              credit: str | None, context: str | None = None) -> str:
     """words: already re-timed to the output timeline."""
     lines = [header(tpl)]
     hi = tpl["highlight"]
@@ -92,10 +102,13 @@ def build_ass(words: list[dict], duration: float, tpl: dict, headline: str | Non
     if headline and tpl.get("banner"):
         lines.append(f"Dialogue: 2,{_ts(0)},{_ts(min(3.2, duration))},Banner,,0,0,0,,"
                      f"{{\\fad(120,200)}}{_esc(headline)}")
+    if context:   # news-style context card (date + source), shown for the first 4 seconds
+        lines.append(f"Dialogue: 2,{_ts(0)},{_ts(min(4.0, duration))},Context,,0,0,0,,"
+                     f"{{\\fad(150,250)}}{_esc(context)}")
     if credit:
         lines.append(f"Dialogue: 0,{_ts(0)},{_ts(duration)},Credit,,0,0,0,,{_esc(credit)}")
-    if tpl.get("watermark") and BRAND_HANDLE:
-        lines.append(f"Dialogue: 0,{_ts(0)},{_ts(duration)},Mark,,0,0,0,,{_esc(BRAND_HANDLE)}")
+    if tpl.get("watermark") and config.BRAND_HANDLE:
+        lines.append(f"Dialogue: 0,{_ts(0)},{_ts(duration)},Mark,,0,0,0,,{_esc(config.BRAND_HANDLE)}")
     return "\n".join(lines) + "\n"
 
 

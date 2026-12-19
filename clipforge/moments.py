@@ -9,6 +9,7 @@ import os
 import re
 
 from . import db
+from . import config
 from .config import LLM_MODEL
 from .transcribe import load_words
 
@@ -51,7 +52,8 @@ def score_window(sents: list[dict]) -> tuple[float, str]:
     dur = sents[-1]["end"] - sents[0]["start"]
     speech = sum(s["end"] - s["start"] for s in sents)
     reasons, score = [], 0.0
-    hook = len(set(ftoks) & HOOK_WORDS)
+    hook_words = HOOK_WORDS | set(config.channel().get("hook_words", []))
+    hook = len(set(ftoks) & hook_words)
     if first.strip().endswith("?"):
         hook += 1.5
     if re.search(r"\d", first):
@@ -141,6 +143,7 @@ def llm_rank(sents, band, top, creator_name):
                 "pick a range whose meaning depends on missing context or that would misrepresent "
                 "the speaker. Headlines must be accurate summaries, not fabricated quotes."),
         messages=[{"role": "user", "content":
+                   f"Channel: {config.channel().get('name', 'clips')} - {config.channel().get('topic', '')}\n"
                    f"Speaker/show: {creator_name}\nTarget length: {lo}-{hi} seconds.\n"
                    f"Return up to {top} non-overlapping clips.\n\nTranscript:\n{numbered}"}],
     )
@@ -163,7 +166,8 @@ def llm_rank(sents, band, top, creator_name):
     return picks or None
 
 
-def find(asset_id: int, bands=("short", "medium"), top=3, use_llm=True) -> list[int]:
+def find(asset_id: int, bands=None, top=3, use_llm=True) -> list[int]:
+    bands = bands or tuple(config.channel().get("bands", ("short", "medium")))
     words = load_words(asset_id)
     with db.connect() as c:
         cr = c.execute("""SELECT cr.name FROM assets a JOIN sources s ON s.id=a.source_id
