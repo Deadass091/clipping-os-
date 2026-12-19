@@ -1,0 +1,20 @@
+{
+  "name": "Clixmas x Buffalo Wild Wings (Reach)",
+  "url": "https://contentrewards.com/c/campaigns/78632a7e-a207-495a-aeae-aecaad4fa3c3",
+  "logo": "clix_bww_logo.png",
+  "logo_position": "br",
+  "logo_width": 240,
+  "logo_margin_x": 40,
+  "logo_margin_y": 360,
+  "disclosure": "#bwwpartner",
+  "hashtags": ["#bwwpartner", "#Clix", "#BWW"],
+  "submit_within_minutes": 30,
+  "rules": [
+    "Footage only from the Dec 9 BWW stream, 00:35:00-03:00:00",
+    "Clix is the main focus; prioritise eating, drinking and showing the food",
+    "BWW logo visible for the whole video; no other logos",
+    "Caption includes #bwwpartner #Clix #BWW",
+    "Nothing negative about Clix or BWW; no rage-bait",
+    "Submit the post link in Content Rewards within 30 minutes of posting"
+  ]
+}
