@@ -1,0 +1,5 @@
+{"name": "bold_pop", "description": "Heavy uppercase words, active word in yellow and slightly larger. High-energy podcast style.",
+ "font": "Inter Black", "size": 92, "primary": "&H00FFFFFF", "highlight": "&H0000E1FF",
+ "outline_color": "&H00000000", "outline": 7, "shadow": 3, "border_style": 1,
+ "uppercase": true, "max_words": 3, "max_chars": 18, "margin_v": 640, "active_scale": 108,
+ "strip_commas": true, "banner": true, "watermark": true, "layout": "auto"}

@@ -1,0 +1,6 @@
+faster-whisper>=1.2
+opencv-python-headless>=4.10
+yt-dlp>=2026.1
+anthropic>=1.0
+python-dotenv>=1.0
+numpy

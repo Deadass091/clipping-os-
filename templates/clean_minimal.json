@@ -1,0 +1,5 @@
+{"name": "clean_minimal", "description": "Sentence-case, medium weight, soft shadow, two-line phrases. Business / interview style.",
+ "font": "Inter SemiBold", "size": 70, "primary": "&H00FFFFFF", "highlight": "&H00FFFFFF",
+ "outline_color": "&H64000000", "outline": 2, "shadow": 4, "border_style": 1,
+ "uppercase": false, "max_words": 6, "max_chars": 30, "margin_v": 520, "active_scale": 100,
+ "strip_commas": false, "banner": true, "watermark": true, "layout": "auto"}

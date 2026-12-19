@@ -1,0 +1,5 @@
+{"name": "boxed_highlight", "description": "White words on a dark rounded box, active word in brand green. Educational / tech style.",
+ "font": "Inter ExtraBold", "size": 78, "primary": "&H00FFFFFF", "highlight": "&H0066FF33",
+ "outline_color": "&H50000000", "outline": 14, "shadow": 0, "border_style": 3,
+ "uppercase": false, "max_words": 4, "max_chars": 22, "margin_v": 600, "active_scale": 100,
+ "strip_commas": true, "banner": true, "watermark": true, "layout": "auto"}
