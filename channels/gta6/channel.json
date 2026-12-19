@@ -4,8 +4,8 @@
   "handle": "@openworlddaily",
   "niche": "gaming",
   "topic": "GTA 6 gameplay, secrets, missions and news",
-  "monetised": false,
-  "monetisation_note": "Rockstar policy: gameplay footage is non-commercial. Keep platform monetisation off unless Take-Two grants a licence.",
+  "monetised": true,
+  "monetisation_note": "Owner decision 2026-12-19: try platform monetisation when eligible; stop immediately on any Take-Two/Rockstar takedown, claim or request. Rockstar's written policy is non-commercial only.",
   "platforms": [
     "tiktok",
     "youtube",
@@ -46,5 +46,10 @@
     "No in-game TV/radio shows posted alone",
     "Flag clips where licensed in-game music is prominent"
   ],
-  "context_card": false
+  "context_card": false,
+  "stop_monetisation_on": [
+    "takedown or copyright claim from Take-Two/Rockstar",
+    "request from Take-Two/Rockstar",
+    "platform demonetisation for reused content"
+  ]
 }

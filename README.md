@@ -52,7 +52,7 @@ data folder and database (`D:\clipnet-data\<id>\` on Windows, `./clipnet-data/<i
 
 | id | Brand (placeholder) | Focus | Monetised |
 |---|---|---|---|
-| gta6 | Open World Daily | GTA 6 gameplay, secrets, news | No (Rockstar policy) |
+| gta6 | Open World Daily | GTA 6 gameplay, secrets, news | Trial: stop on any Take-Two claim |
 | heated | Heated Takes | Controversial streamer debates | Yes |
 | viral | Clip Chaos | Funny stream moments | Yes |
 | drama | The Context Desk | Internet drama with context cards | Yes |
