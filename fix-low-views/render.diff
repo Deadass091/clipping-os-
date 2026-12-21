@@ -1,0 +1,141 @@
+--- /mnt/user-data/uploads/clipping-os/clipforge/render.py	2026-12-21 07:57:02.996334097 +0000
++++ /tmp/cf/clipforge/render.py	2026-12-21 08:00:08.682329868 +0000
+@@ -13,6 +13,7 @@
+ 
+ MAX_PAUSE = 0.45      # silences longer than this are shortened
+ KEEP_PAD = 0.12       # seconds of air kept either side of a cut
++STORY_TOP = 460       # story layout: height of the black headline bar above the picture
+ 
+ 
+ # ---------- pause removal ----------
+@@ -233,6 +234,53 @@
+     return out
+ 
+ 
++def face_groups(path, start, end, step=0.5, kind=None):
++    """Story layout: per sample, the left and right edge (normalised) of ALL faces plus the centre of the
++    biggest face. Returns [(t_rel, left, right, big_cx)] for samples with a face."""
++    import cv2
++    detect = face_detector(kind)
++    cap = cv2.VideoCapture(str(path))
++    out, t = [], start
++    while t <= end:
++        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
++        ok, frame = cap.read()
++        if not ok:
++            break
++        h, w = frame.shape[:2]
++        small = cv2.resize(frame, (960, int(960 * h / w)))
++        faces = [f for f in detect(small) if f[2] >= 0.04 * small.shape[1]]   # skip tiny background faces
++        if faces:
++            big = max(faces, key=lambda f: f[2] * f[3])
++            out.append((t - start, min(f[0] for f in faces) / small.shape[1],
++                        max(f[0] + f[2] for f in faces) / small.shape[1], (big[0] + big[2] / 2) / small.shape[1]))
++        t += step
++    cap.release()
++    return out
++
++
++def story_crop(groups, src_w, src_h):
++    """One steady crop for the story layout. 4:5 when every face fits with margin (fills the most screen),
++    1:1 when two people sit side by side, otherwise 4:5 on the biggest face (usually the streamer).
++    Returns (crop_w, crop_h, x)."""
++    if groups:
++        left = statistics.median(g[1] for g in groups)
++        right = statistics.median(g[2] for g in groups)
++        big = statistics.median(g[3] for g in groups)
++    else:
++        left, right, big = 0.40, 0.60, 0.5      # no face found: centre of the frame
++    spread = (right - left) * src_w
++    w45 = int(src_h * 4 / 5) // 2 * 2
++    if spread * 1.2 <= w45:
++        crop_w, cx = w45, (left + right) / 2
++    elif spread * 1.05 <= src_h:
++        crop_w, cx = src_h // 2 * 2, (left + right) / 2
++    else:
++        crop_w, cx = w45, big
++    crop_w = min(crop_w, src_w // 2 * 2)
++    x = int(min(max(cx * src_w - crop_w / 2, 0), src_w - crop_w))
++    return crop_w, src_h, x
++
++
+ def crop_plan(track, src_w, src_h):
+     """Hold the camera still on the speaker; move only when they clearly move (no jittery panning)."""
+     crop_w = int(src_h * 9 / 16) // 2 * 2
+@@ -295,15 +343,31 @@
+     context = None
+     if config.channel().get("context_card"):
+         context = f"CONTEXT: {cr['title'] or 'Source'} | {cr['name']} | {(cr['created_at'] or '')[:10]}"
+-    ass_path.write_text(build_ass(words, out_dur, tpl, clip["headline"], f"via {cr['name']}", context,
+-                                   clip["meme"] if "meme" in clip.keys() else None),
++    is_story = (layout or tpl.get("layout", "auto")) == "story"
++    ass_path.write_text(build_ass(words, out_dur, tpl, clip["headline"] or clip["hook"],
++                                   None if is_story else f"via {cr['name']}", context,
++                                   clip["meme"] if "meme" in clip.keys() else None, story=is_story),
+                         encoding="utf-8")
+ 
+     layout = layout or tpl.get("layout", "auto")
+     plan = None
+-    if layout in ("auto", "track"):
++    story = None
++    if layout == "story":
++        story = story_crop(face_groups(asset["path"], start, end), asset["width"], asset["height"])
++    if story:
++        pass
++    elif layout in ("auto", "track"):
+         plan = crop_plan(face_track(asset["path"], start, end), asset["width"], asset["height"])
+-    if plan:
++    if story:
++        # Story layout (what the top Clix clips use): black canvas, headline bar on top for the whole clip,
++        # the picture cropped tight (4:5 or 1:1) and big, no blurred filler. Every other kept segment gets a
++        # 10% punch-in so the frame changes every few seconds.
++        s_w, s_h, s_x = story
++        vw = 1080
++        vh = int(round(1080 * s_h / s_w / 2)) * 2
++        video = (f"[0:v]fps=30,crop={s_w}:{s_h}:{s_x}:0,scale={vw}:{vh}:flags=lanczos,setsar=1[v0];")
++        layout_used = f"story {s_w}x{s_h}"
++    elif plan:
+         crop_w, keys = plan
+         video = (f"[0:v]{'fps=30,' if config.GRAPH_MODE == 'fast' else ''}crop=w={crop_w}:h={asset['height']}:x='{x_expr(keys)}':y=0,"
+                  f"scale=1080:1920:flags=lanczos,setsar=1,fps=30[v0];")
+@@ -348,10 +412,16 @@
+     g = [video, f"[v0]split={n}" + "".join(f"[vs{i}]" for i in range(n)) + ";",
+          "[0:a]aresample=48000,asplit=" + str(n) + "".join(f"[as{i}]" for i in range(n)) + ";"]
+     for i, (s, e) in enumerate(ivs):
+-        g.append(f"[vs{i}]trim=start={s:.3f}:end={e:.3f},setpts=PTS-STARTPTS[v{i}];")
++        punch = (f",crop=iw/1.10:ih/1.10,scale={vw}:{vh}:flags=lanczos,setsar=1"
++                 if story and i % 2 == 1 and e - s > 1.2 else "")
++        g.append(f"[vs{i}]trim=start={s:.3f}:end={e:.3f},setpts=PTS-STARTPTS{punch}[v{i}];")
+         g.append(f"[as{i}]atrim=start={s:.3f}:end={e:.3f},asetpts=PTS-STARTPTS,"
+                  f"afade=t=in:d=0.02,afade=t=out:st={max(e - s - 0.03, 0):.3f}:d=0.03[a{i}];")
+-    g.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac];")
++    if story:
++        g.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vraw][ac];")
++        g.append(f"[vraw]pad=1080:1920:0:{STORY_TOP}:black[vc];")
++    else:
++        g.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac];")
+     camp = config.campaign(cr["campaign"])
+     logo = camp.get("logo") if camp else None
+     if logo:
+@@ -377,7 +447,10 @@
+ 
+     # Cover: a clean frame from the source (no burned-in captions) + headline text.
+     ct = min((end - start) / 2, 6.0)
+-    if plan:
++    if story:
++        s_w, s_h, s_x = story
++        cvf = f"crop={s_w}:{s_h}:{s_x}:0,scale=1080:-2:flags=lanczos,pad=1080:1920:0:{STORY_TOP}:black"
++    elif plan:
+         cx = next((x for t, x in reversed(keys) if t <= ct), keys[0][1])
+         cvf = f"crop={crop_w}:{asset['height']}:{cx}:0,scale=1080:1920:flags=lanczos"
+     elif layout_used == "native_vertical":
+@@ -390,7 +463,8 @@
+     title = clip["headline"] or clip["hook"]
+     if len(title) > 60:
+         title = title[:60].rsplit(" ", 1)[0] + "..."
+-    cov_ass.write_text(cover_ass(title, f"via {cr['name']}"), encoding="utf-8")
++    cov_ass.write_text(cover_ass(title, None if story else f"via {cr['name']}", story=bool(story)),
++                       encoding="utf-8")
+     run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{start + ct:.2f}",
+          "-i", asset["path"], "-frames:v", "1", "-filter_complex",
+          f"[0:v]{cvf},ass={ff_path(cov_ass, ROOT)}:fontsdir={ff_path(FONTS, ROOT)}",
